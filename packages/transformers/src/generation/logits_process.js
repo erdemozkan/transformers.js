@@ -780,10 +780,10 @@ export class TopPLogitsWarper extends LogitsWarper {
     }
 
     /**
-     * Apply logit warper.
+     * Apply logit warper. The scores are filtered in place.
      * @param {bigint[][]} input_ids The input IDs.
-     * @param {Tensor} logits The logits.
-     * @returns {Tensor} The processed logits.
+     * @param {Tensor} logits The logits. This tensor is modified.
+     * @returns {Tensor} The input tensor `logits`, with the filtered scores set to `filter_value`.
      */
     _call(input_ids, logits) {
         // The whole distribution is kept
@@ -800,10 +800,12 @@ export class TopPLogitsWarper extends LogitsWarper {
             }
 
             // Keep the most probable tokens, until their probabilities add up to `top_p`.
-            let cumulative_prob = 0;
+            // The unnormalized mass is added up and divided once: adding up the normalized
+            // probabilities would round each of them first (0.1 added eight times is less than 0.8).
+            let mass = 0;
             let [cutoff, ties] = find_cutoff(batch_logits_data, (score, count) => {
-                cumulative_prob += Math.exp(score - max_logit) / sum;
-                return score === -Infinity || (cumulative_prob >= this.top_p && count >= this.min_tokens_to_keep);
+                mass += Math.exp(score - max_logit);
+                return score === -Infinity || (mass / sum >= this.top_p && count >= this.min_tokens_to_keep);
             });
             if (cutoff === -Infinity) continue; // nothing left to filter
 
@@ -839,16 +841,19 @@ export class TopKLogitsWarper extends LogitsWarper {
         if (!Number.isInteger(top_k) || top_k < 0) {
             throw new Error(`\`top_k\` must be a positive integer, but is ${top_k}`);
         }
+        if (!Number.isInteger(min_tokens_to_keep) || min_tokens_to_keep < 1) {
+            throw new Error(`\`min_tokens_to_keep\` must be a positive integer, but is ${min_tokens_to_keep}`);
+        }
 
         this.top_k = Math.max(top_k, min_tokens_to_keep);
         this.filter_value = filter_value;
     }
 
     /**
-     * Apply logit warper.
+     * Apply logit warper. The scores are filtered in place.
      * @param {bigint[][]} input_ids The input IDs.
-     * @param {Tensor} logits The logits.
-     * @returns {Tensor} The processed logits.
+     * @param {Tensor} logits The logits. This tensor is modified.
+     * @returns {Tensor} The input tensor `logits`, with the filtered scores set to `filter_value`.
      */
     _call(input_ids, logits) {
         // No token can be removed
