@@ -50,11 +50,11 @@ jobs:
     permissions:
       contents: read
     if: github.event.pull_request.draft == false
-    runs-on:
-      group: aws-general-8-plus
+    runs-on: ubuntu-latest
     strategy:
       matrix:
         node-version: [20, 22, 24]
+      fail-fast: false
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
