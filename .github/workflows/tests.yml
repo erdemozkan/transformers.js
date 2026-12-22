@@ -23,7 +23,6 @@ jobs:
   docs:
     permissions:
       contents: read
-    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
 
     steps:
@@ -49,10 +48,9 @@ jobs:
   build:
     permissions:
       contents: read
-    if: github.event.pull_request.draft == false
-    runs-on:
-      group: aws-general-8-plus
+    runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         node-version: [20, 22, 24]
 
