@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - tmp-top-p-ci
   pull_request:
     branches:
       - main
